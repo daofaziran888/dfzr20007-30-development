@@ -6,6 +6,9 @@
         <p class="page-desc">{{ meta.desc }}</p>
       </div>
       <div class="page-actions">
+        <RouterLink v-if="retestEntry" to="/retest" class="btn" data-testid="open-retest">
+          替代复测工作台
+        </RouterLink>
         <button class="btn primary" data-testid="open-create" type="button" @click="openCreate">
           登记{{ meta.entity }}
         </button>
@@ -64,7 +67,10 @@
         </tr>
         <tr v-if="!rows.length">
           <td :colspan="meta.fields.length + 2" class="empty-state">
-            暂无{{ meta.name }}数据，可先登记{{ meta.entity }}
+            <span>暂无{{ meta.name }}数据，可先登记{{ meta.entity }}</span>
+            <RouterLink v-if="meta.key === 'restore_check'" to="/retest" class="empty-link">
+              取样点无法进入时，转替代复测办理 →
+            </RouterLink>
           </td>
         </tr>
       </tbody>
@@ -107,6 +113,7 @@ import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
+const retestEntry = computed(() => meta.key === 'restore_check' || meta.key === 'sample_point')
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.seed import SEED_ROWS
+from app.seed import SEED_AUX, SEED_ROWS
 
 
 class Store:
@@ -14,12 +14,25 @@ class Store:
         self._tables: dict[str, list[dict[str, Any]]] = {
             name: [dict(row) for row in rows] for name, rows in SEED_ROWS.items()
         }
+        # 辅助台账只服务跨模块流程（如替代复测），不计入 18 个业务模块。
+        # 这样概览、导出和资源路由看到的模块清单保持稳定。
+        self._aux: dict[str, list[dict[str, Any]]] = {
+            name: [dict(row) for row in rows] for name, rows in SEED_AUX.items()
+        }
 
     def module_names(self) -> list[str]:
         return sorted(self._tables)
 
     def rows(self, module: str) -> list[dict[str, Any]]:
         return self._tables.setdefault(module, [])
+
+    def ledger(self, name: str) -> list[dict[str, Any]]:
+        """读写辅助台账，不与业务模块列表混在一起。"""
+        return self._aux.setdefault(name, [])
+
+    def next_id(self, name: str) -> int:
+        rows = self.ledger(name)
+        return max((int(row.get("id", 0)) for row in rows), default=0) + 1
 
     def find(self, module: str, entry_id: int) -> dict[str, Any] | None:
         for row in self.rows(module):
